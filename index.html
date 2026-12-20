@@ -308,6 +308,8 @@ footer{background:#050505!important}
         @media(max-width:640px){#products-grid .luxon-category-track .product-card .product-photo{height:clamp(240px,78vw,330px)!important}}
 
 
+        .luxon-ml-btn{display:inline-flex;align-items:center;gap:8px;background:#FFE600;color:#2D3277;border-radius:999px;padding:9px 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;text-decoration:none;white-space:nowrap;transition:filter .2s}
+        .luxon-ml-btn:hover{filter:brightness(.95)}
     </style>
 </head>
 <body class="antialiased selection:bg-gold-300 selection:text-charcoal flex flex-col min-h-screen">
@@ -1121,6 +1123,17 @@ footer{background:#050505!important}
             showLuxonToast(luxonFavorites.has(productId) ? 'Agregado a tus favoritos' : 'Quitado de favoritos');
         }
 
+        // Link general de tu tienda en Mercado Libre (se usa si el producto no tiene link propio).
+        const LUXON_MERCADOLIBRE_STORE_URL = "";
+
+        function luxonMLUrl(product) {
+            const isMercadoLibre = url => /^https:\/\/([a-z0-9-]+\.)?mercadolibre\.com(\.[a-z]{2})?\//i.test(url);
+            const own = String((product && product.mercadoLibreUrl) || '').trim();
+            if (isMercadoLibre(own)) return own;
+            const store = String(LUXON_MERCADOLIBRE_STORE_URL || '').trim();
+            return isMercadoLibre(store) ? store : '';
+        }
+
         function createProductCard(product, featured = false) {
             const card = document.createElement('article');
             card.className = `product-card ${featured ? 'w-[270px] sm:w-[290px] flex-none' : ''}`;
@@ -1154,6 +1167,13 @@ footer{background:#050505!important}
                     <button onclick="handleAddFromCard('${product.id}', '${featured ? 'featured' : 'catalog'}')" class="bg-charcoal hover:bg-gold-400 text-cream-50 hover:text-charcoal px-4 py-2.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-2"><i class="fa-solid fa-bag-shopping text-gold-400"></i>Agregar</button>
                 </div>
                 <div class="px-[18px] pb-[16px] flex flex-wrap items-center gap-2"><button type="button" data-compare-id="${product.id}" onclick="toggleLuxonCompare('${product.id}')" class="luxon-compare-toggle ${window.luxonCompareIds && window.luxonCompareIds.has(product.id) ? 'selected' : ''}"><i class="fa-solid fa-scale-balanced mr-1"></i> Comparar</button><button type="button" class="luxon-share" onclick="shareLuxonProduct('${product.id}')"><i class="fa-solid fa-share-nodes mr-1"></i> Compartir</button></div>`;
+            const mlUrl = luxonMLUrl(product);
+            if (mlUrl) {
+                const mlWrap = document.createElement('div');
+                mlWrap.className = 'px-[18px] pb-[16px]';
+                mlWrap.innerHTML = `<a href="${mlUrl}" target="_blank" rel="noopener noreferrer" class="luxon-ml-btn"><i class="fa-solid fa-cart-shopping"></i> Comprar en Mercado Libre</a>`;
+                card.appendChild(mlWrap);
+            }
             return card;
         }
 
@@ -1352,6 +1372,16 @@ footer{background:#050505!important}
         const lightboxThumbnails = document.getElementById('lightbox-thumbnails');
         const lightboxVariantContainer = document.getElementById('lightbox-variant-container');
         const lightboxAddCartBtn = document.getElementById('lightbox-add-cart-btn');
+        let lightboxMLBtn = document.getElementById('lightbox-ml-btn');
+        if (!lightboxMLBtn) {
+            lightboxMLBtn = document.createElement('a');
+            lightboxMLBtn.id = 'lightbox-ml-btn';
+            lightboxMLBtn.className = 'luxon-ml-btn hidden';
+            lightboxMLBtn.target = '_blank';
+            lightboxMLBtn.rel = 'noopener noreferrer';
+            lightboxMLBtn.innerHTML = '<i class="fa-solid fa-cart-shopping"></i> Mercado Libre';
+            lightboxAddCartBtn.insertAdjacentElement('afterend', lightboxMLBtn);
+        }
         const lightboxSwipeArea = document.getElementById('lightbox-swipe-area');
 
         let currentLightboxProduct = null;
@@ -1373,6 +1403,9 @@ footer{background:#050505!important}
 
         function updateLightboxContent() {
             if (!currentLightboxProduct) return;
+            const lbMl = luxonMLUrl(currentLightboxProduct);
+            lightboxMLBtn.href = lbMl;
+            lightboxMLBtn.classList.toggle('hidden', !lbMl);
 
             const totalImages = currentLightboxProduct.images.length;
             const currentImg = currentLightboxProduct.images[currentLightboxImgIndex];
